@@ -15,7 +15,6 @@ A self-hosted Azure infrastructure intake, estimation, approval, and delivery po
 
 ### Dual intake paths
 - **Native portal form** — requesters fill in a structured form directly in the portal; the request is created and the estimate workflow begins immediately.
-- **Formbricks webhook** — a `responseFinished` webhook from a self-hosted Formbricks survey is normalised into the same request shape, supporting existing survey-based intake flows.
 
 ### Cost estimation
 - **Azure Retail Prices API** — the portal queries the public Azure Retail Prices API and generates a line-by-line monthly estimate from the form answers, recording meter names, regions, and unit prices at submission time.
@@ -98,7 +97,7 @@ A request moves through a defined sequence of statuses from intake to delivery. 
 
 ```mermaid
 flowchart TD
-    START(["New request\nPortal form  or  Formbricks webhook"])
+    START(["New request\nSubmitted via the portal form"])
     START --> EC
 
     EC["estimate_choice\nRequester selects an estimation path"]

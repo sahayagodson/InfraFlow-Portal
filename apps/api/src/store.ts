@@ -8,7 +8,6 @@ import type { AzureInfraRequest } from "./types.js";
 type StoreBackend = {
   all(): Promise<AzureInfraRequest[]>;
   get(id: string): Promise<AzureInfraRequest | undefined>;
-  getByFormbricksResponseId(responseId: string): Promise<AzureInfraRequest | undefined>;
   save(request: AzureInfraRequest): Promise<void>;
   delete(id: string): Promise<boolean>;
 };
@@ -37,10 +36,6 @@ export class RequestStore {
     return this.backend.get(id);
   }
 
-  async getByFormbricksResponseId(responseId: string): Promise<AzureInfraRequest | undefined> {
-    return this.backend.getByFormbricksResponseId(responseId);
-  }
-
   async save(request: AzureInfraRequest): Promise<void> {
     await this.backend.save(request);
   }
@@ -63,10 +58,6 @@ class FileRequestStore implements StoreBackend {
 
   async get(id: string): Promise<AzureInfraRequest | undefined> {
     return (await this.readAll()).find((request) => request.id === id);
-  }
-
-  async getByFormbricksResponseId(responseId: string): Promise<AzureInfraRequest | undefined> {
-    return (await this.readAll()).find((request) => request.formbricksResponseId === responseId);
   }
 
   async save(request: AzureInfraRequest): Promise<void> {
@@ -144,10 +135,6 @@ class AzureRequestStore implements StoreBackend {
     }
   }
 
-  async getByFormbricksResponseId(responseId: string): Promise<AzureInfraRequest | undefined> {
-    return (await this.all()).find((request) => request.formbricksResponseId === responseId);
-  }
-
   async save(request: AzureInfraRequest): Promise<void> {
     await this.ensureStorage();
     const blobName = requestBlobName(request.id);
@@ -206,7 +193,6 @@ type RequestIndexEntity = {
   updatedAt: string;
   monthlyTotal: number;
   currency: string;
-  formbricksResponseId?: string;
 };
 
 const requestPartitionKey = "requests";
@@ -230,8 +216,7 @@ function toRequestIndexEntity(request: AzureInfraRequest, blobName: string): Req
     createdAt: request.createdAt,
     updatedAt: request.updatedAt,
     monthlyTotal: request.estimate.monthlyTotal,
-    currency: request.estimate.currency,
-    formbricksResponseId: request.formbricksResponseId
+    currency: request.estimate.currency
   };
 }
 

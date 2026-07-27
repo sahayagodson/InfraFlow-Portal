@@ -5,9 +5,9 @@ import express, { type NextFunction, type Request, type RequestHandler, type Res
 import multer from "multer";
 import { createAuthenticatedSession, hasRole, primaryRole, requireAnyRole, requireAuth, requireRole, sessionMiddleware, signOut } from "./auth.js";
 import { parseAzureCalculatorEstimate } from "./azureCalculatorImport.js";
+import { textAnswer } from "./answers.js";
 import { config } from "./config.js";
 import { estimateFromAnswers, estimateServiceCatalog, getServiceSkus, getVmInstances } from "./estimator.js";
-import { normalizeFormbricksPayload, textAnswer } from "./formbricks.js";
 import { Mailer } from "./mailer.js";
 import { renderFinanceView, renderPlatformView, renderRequest, renderRequesterView, renderRequestList, renderSignInPage, renderSsoHome } from "./portal.js";
 import { RequestStore } from "./store.js";
@@ -105,40 +105,6 @@ app.get("/platform", requireRole("platform"), asyncHandler(async (_req, res) => 
 app.get("/finance", requireRole("finance"), asyncHandler(async (_req, res) => {
   res.type("html").send(renderFinanceView(await store.all(), responseCspNonce(res)));
 }));
-
-app.post("/webhooks/formbricks", async (req: RawBodyRequest, res: Response) => {
-  try {
-    const submission = normalizeFormbricksPayload(req.body);
-    if (submission.event && submission.event !== "responseFinished") {
-      res.json({ ignored: true, event: submission.event });
-      return;
-    }
-
-    if (submission.responseId) {
-      const existingRequest = await store.getByFormbricksResponseId(submission.responseId);
-      if (existingRequest) {
-        res.status(200).json({
-          id: existingRequest.id,
-          status: existingRequest.status,
-          monthlyTotal: existingRequest.estimate.monthlyTotal,
-          duplicate: true
-        });
-        return;
-      }
-    }
-
-    const request = await buildRequest(submission.answers, submission.responseId);
-    await store.save(request);
-    await sendPlatformNewRequest(request);
-    await sendRequesterSubmissionConfirmation(request);
-    await sendFinanceApprovalIfReady(request);
-
-    res.status(202).json({ id: request.id, status: request.status, monthlyTotal: request.estimate.monthlyTotal });
-  } catch (error) {
-    console.error(error);
-    res.status(400).json({ error: error instanceof Error ? error.message : "Invalid webhook payload" });
-  }
-});
 
 app.post("/estimate", requireAnyRole("requester", "platform"), requireCsrf, asyncHandler(async (req, res) => {
   const estimate = await estimateFromAnswers(req.body as Record<string, unknown>);
@@ -697,13 +663,12 @@ function denyRequestAccess(res: Response): void {
   res.status(403).type("text/plain").send("Access denied. You are not allowed to open or update this request.");
 }
 
-async function buildRequest(answers: Record<string, unknown>, responseId?: string): Promise<AzureInfraRequest> {
+async function buildRequest(answers: Record<string, unknown>): Promise<AzureInfraRequest> {
   const now = new Date().toISOString();
   const estimate = await estimateFromAnswers(answers);
   const requiresAzureResource = textAnswer(answers, "require_azure_resource", "No").toLowerCase() === "yes";
   return {
     id: crypto.randomUUID(),
-    formbricksResponseId: responseId,
     createdAt: now,
     updatedAt: now,
     status: requiresAzureResource ? "estimate_choice" : "pending_finance",

@@ -46,7 +46,6 @@ export type EstimateSnapshot = {
 
 export type AzureInfraRequest = {
   id: string;
-  formbricksResponseId?: string;
   createdAt: string;
   updatedAt: string;
   status: ApprovalStatus;

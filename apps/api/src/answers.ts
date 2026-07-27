@@ -1,23 +1,3 @@
-export type NormalizedSubmission = {
-  responseId?: string;
-  surveyId?: string;
-  event?: string;
-  answers: Record<string, unknown>;
-};
-
-export function normalizeFormbricksPayload(payload: unknown): NormalizedSubmission {
-  const root = asRecord(payload);
-  const data = asRecord(root.data);
-  const answers = asRecord(data.data ?? root.answers ?? root.data ?? payload);
-
-  return {
-    responseId: stringValue(data.id ?? root.responseId),
-    surveyId: stringValue(data.surveyId ?? root.surveyId),
-    event: stringValue(root.event),
-    answers
-  };
-}
-
 export function textAnswer(answers: Record<string, unknown>, key: string, fallback = ""): string {
   const value = answers[key];
   if (Array.isArray(value)) {
@@ -55,12 +35,4 @@ export function environmentCount(environments: string): number {
     return 2;
   }
   return Math.max(1, normalized.split(/[,/]/).filter(Boolean).length);
-}
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
-function stringValue(value: unknown): string | undefined {
-  return typeof value === "string" && value.length > 0 ? value : undefined;
 }
