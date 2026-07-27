@@ -228,30 +228,6 @@ PLATFORM_TEAM_EMAIL=platform@example.com
 
 ---
 
-## Formbricks intake (optional)
-
-A self-hosted Formbricks survey can route completed responses into the portal via webhook.
-
-```powershell
-# Bootstrap the Formbricks local environment
-.\scripts\bootstrap-formbricks.ps1
-
-Set-Location .\formbricks\runtime
-docker compose up -d
-```
-
-Open `http://localhost:3000`, complete the first-user setup, create an API key, then create the survey and webhook:
-
-```powershell
-.\scripts\create-formbricks-survey.ps1 `
-  -ApiKey "<FORMBRICKS_API_KEY>" `
-  -WorkspaceId "<WORKSPACE_ID>"
-```
-
-The survey template is in `formbricks/azure-infra-request-form.formbricks.json`. For local Docker testing the webhook URL defaults to `http://host.docker.internal:7071/webhooks/formbricks`; the bootstrap script enables `DANGEROUSLY_ALLOW_WEBHOOK_INTERNAL_URLS=1` — keep that only for trusted local or self-hosted testing.
-
----
-
 ## Azure deployment
 
 See [DEPLOYMENT.md](DEPLOYMENT.md) for a one-command Bicep deployment that provisions all required Azure resources.
