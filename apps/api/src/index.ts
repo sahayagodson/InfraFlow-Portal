@@ -91,7 +91,8 @@ app.get("/", requireAuth, asyncHandler(async (req, res) => {
 }));
 
 app.get("/workspaces", requireAuth, asyncHandler(async (req, res) => {
-  res.type("html").send(renderSsoHome(req.session.user!, responseCspNonce(res)));
+  const user = req.session.user ?? { name: "Local user", username: "local", roles: ["requester", "platform", "finance"] as const };
+  res.type("html").send(renderSsoHome(user, responseCspNonce(res)));
 }));
 
 app.get("/requester", requireRole("requester"), asyncHandler(async (req, res) => {
