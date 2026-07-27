@@ -2,11 +2,13 @@
 
 A self-hosted Azure infrastructure intake, estimation, approval, and delivery portal built with Node.js, TypeScript, and Express — deployed to Azure Container Apps with Bicep.
 
-| Requester — request status tracking | Finance — approval queue and decision history |
+| Workspaces — role selector | Requester — submit and track requests |
 |---|---|
-| ![Requester view — My Request Status table](docs/screenshot-requester.png) | ![Finance view — Approval Queue](docs/screenshot-finance.png) |
+| ![Workspaces — choose your workspace](docs/screenshot-workspaces.png) | ![Requester view — submit and track requests](docs/screenshot-requester.png) |
 
-![Platform view — Delivery queue with cyber approval stage](docs/screenshot-platform.png)
+| Finance team — approval queue | Platform team — delivery pipeline |
+|---|---|
+| ![Finance view — approval queue and spend review](docs/screenshot-finance.png) | ![Platform view — estimate help and delivery queue](docs/screenshot-platform.png) |
 
 ---
 
