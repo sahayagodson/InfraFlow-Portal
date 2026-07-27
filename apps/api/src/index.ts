@@ -12,7 +12,6 @@ import { Mailer } from "./mailer.js";
 import { renderFinanceView, renderPlatformView, renderRequest, renderRequesterView, renderRequestList, renderSignInPage, renderSsoHome } from "./portal.js";
 import { RequestStore } from "./store.js";
 import type { AzureInfraRequest } from "./types.js";
-import { verifyFormbricksWebhook } from "./webhookSecurity.js";
 
 type RawBodyRequest = Request & { rawBody?: string };
 
@@ -109,12 +108,6 @@ app.get("/finance", requireRole("finance"), asyncHandler(async (_req, res) => {
 
 app.post("/webhooks/formbricks", async (req: RawBodyRequest, res: Response) => {
   try {
-    if (!config.FORMBRICKS_WEBHOOK_SECRET) {
-      res.status(410).json({ error: "Formbricks webhook ingestion is disabled." });
-      return;
-    }
-    verifyFormbricksWebhook(req.rawBody ?? "", req.headers, config.FORMBRICKS_WEBHOOK_SECRET);
-
     const submission = normalizeFormbricksPayload(req.body);
     if (submission.event && submission.event !== "responseFinished") {
       res.json({ ignored: true, event: submission.event });

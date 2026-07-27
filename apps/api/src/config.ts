@@ -52,8 +52,6 @@ const envSchema = z.object({
   GRAPH_MAIL_CLIENT_ID: optionalUuidEnv,
   GRAPH_MAIL_CLIENT_SECRET: optionalNonEmptyEnv,
   GRAPH_MAIL_SENDER_USER_ID: optionalNonEmptyEnv,
-  FORMBRICKS_WEBHOOK_SECRET: z.string().optional(),
-  REQUIRE_FORMBRICKS_SIGNATURE: booleanEnv(false),
   DEFAULT_AZURE_REGION: z.string().default("australiaeast"),
   AZURE_RETAIL_PRICES_ENDPOINT: z.string().url().default("https://prices.azure.com/api/retail/prices"),
   AUTH_ENABLED: booleanEnv(true),

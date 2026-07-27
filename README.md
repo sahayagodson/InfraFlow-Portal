@@ -169,13 +169,6 @@ Open `http://localhost:3000`, complete the first-user setup, create an API key, 
   -WorkspaceId "<WORKSPACE_ID>"
 ```
 
-Copy the webhook signing secret into `.env`:
-
-```ini
-FORMBRICKS_WEBHOOK_SECRET=<signing-secret>
-REQUIRE_FORMBRICKS_SIGNATURE=true
-```
-
 The survey template is in `formbricks/azure-infra-request-form.formbricks.json`. For local Docker testing the webhook URL defaults to `http://host.docker.internal:7071/webhooks/formbricks`; the bootstrap script enables `DANGEROUSLY_ALLOW_WEBHOOK_INTERNAL_URLS=1` — keep that only for trusted local or self-hosted testing.
 
 ---
