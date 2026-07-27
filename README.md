@@ -58,17 +58,96 @@ Each transition sends a Microsoft Graph email notification to the relevant team 
 
 ## Architecture
 
+### Azure infrastructure
+
+All resources are provisioned by `infra/main.bicep`. The Container App uses a **system-assigned managed identity** to pull its image from ACR and read/write Storage — no connection strings or shared keys are stored in the container environment.
+
 ```mermaid
-flowchart LR
-  requester[Requester browser] -->|portal form| api[InfraFlow Portal API\nExpress / Node.js]
-  formbricks[Self-hosted Formbricks] -->|responseFinished webhook| api
-  api --> prices[Azure Retail Prices API]
-  api --> store[(Azure Table + Blob Storage\nor local file store)]
-  api -->|Graph mail| finance[Finance team]
-  api -->|Graph mail| platform[Platform team]
-  api -->|Graph mail| requestermail[Requester]
-  finance -->|approve / reject| api
-  platform -->|estimate + delivery stages| api
+flowchart TB
+    browser["User Browser\nHTTPS"]
+
+    subgraph azure["Azure — Resource Group"]
+        subgraph cae["Container Apps Environment"]
+            ca["Container App\nNode.js 20 · TypeScript\n1–3 replicas  ·  /health probe\nSystem-assigned managed identity"]
+        end
+        law["Log Analytics Workspace\nConsole + HTTP logs · 30-day retention"]
+        acr["Azure Container Registry  (Standard)\nAAD pull only — admin user disabled"]
+        subgraph stor["Azure Storage Account\nOAuth-only · no shared key · TLS 1.2+"]
+            blob["Blob Container\nportal-requests\nSoft-delete: 7 days"]
+            table["Table\nRequestIndex"]
+        end
+    end
+
+    entra["Microsoft Entra ID\nOIDC sign-in\nApp roles: requester / platform / finance"]
+    graph_api["Microsoft Graph\nMail.Send permission\nWorkflow email notifications"]
+    prices_api["Azure Retail Prices API\nPublic · no auth required"]
+
+    browser -->|"HTTPS"| ca
+    ca -->|"ACR Pull role\npull container image"| acr
+    ca -->|"Storage Blob Data Contributor\nrequest attachments"| blob
+    ca -->|"Storage Table Data Contributor\nrequest metadata index"| table
+    cae -.->|"app + HTTP logs"| law
+    ca <-->|"OIDC sign-in\nid_token validation"| entra
+    ca -->|"Mail.Send\napplication permission"| graph_api
+    ca -->|"retail price lookup\nno auth"| prices_api
+```
+
+### Request lifecycle
+
+A request moves through a defined sequence of statuses from intake to delivery. Finance approval is the central gate — the platform delivery pipeline only starts after spend is approved.
+
+```mermaid
+flowchart TD
+    START(["New request\nPortal form  or  Formbricks webhook"])
+    START --> EC
+
+    EC["estimate_choice\nRequester selects an estimation path"]
+
+    EC -->|"Ask platform team"| EHR
+    EC -->|"I will do it myself"| ER
+
+    EHR["estimate_help_required\nPlatform team builds\nthe cost estimate"]
+    ER["estimate_required\nRequester uploads an Azure Pricing\nCalculator file or fills the estimate form"]
+
+    EHR -->|"Platform submits — Finance notified"| PF
+    ER -->|"Requester submits — Finance notified"| PF
+
+    PF["pending_finance\nFinance reviews the estimated\nmonthly spend"]
+
+    PF -->|"Finance rejects\nRequester notified"| FREJ
+    PF -->|"Finance approves\nPlatform + requester notified"| PDE
+
+    FREJ(["finance_rejected"])
+
+    PDE["platform_delivery_estimate\nPlatform records expected\ndelivery date and notes"]
+    PDE --> WCA
+
+    WCA["waiting_cyber_approval\nCyber / security review"]
+    WCA --> FWQ{Firewall\nneeded?}
+
+    FWQ -->|"Yes — private network access"| FWR
+    FWQ -->|"Not required — skip"| ADO
+
+    FWR["firewall_request\nFirewall rules raised\nand completed by platform"]
+    FWR --> ADO
+
+    ADO["ado_setup\nAzure DevOps project\nand pipelines configured"]
+    ADO --> MON
+
+    MON["monitoring_setup\nAzure Monitor alerts\nand dashboards configured"]
+    MON -->|"Requester notified"| DEL
+
+    DEL(["delivered"])
+
+    EC -.->|"Withdraw\nrequester or platform"| WD
+    EHR -.->|"Withdraw"| WD
+    ER -.->|"Withdraw"| WD
+    PF -.->|"Withdraw"| WD
+    WD(["withdrawn\nStatus preserved for audit"])
+
+    style FREJ fill:#fca5a5,stroke:#dc2626,color:#111
+    style DEL  fill:#86efac,stroke:#16a34a,color:#111
+    style WD   fill:#fde68a,stroke:#d97706,color:#111
 ```
 
 ---
