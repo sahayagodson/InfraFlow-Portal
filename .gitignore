@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env
+data/
+formbricks/runtime/
+npm-debug.log*
+.last-image.txt

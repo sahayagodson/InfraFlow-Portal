@@ -1,0 +1,17 @@
+{
+  "name": "azure-infra-request-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Formbricks-backed Azure infrastructure request intake, cost estimation, and approval workflow.",
+  "workspaces": [
+    "apps/api"
+  ],
+  "scripts": {
+    "build": "npm --workspace apps/api run build",
+    "dev": "npm --workspace apps/api run dev",
+    "start": "npm --workspace apps/api run start"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

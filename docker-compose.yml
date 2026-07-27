@@ -1,0 +1,13 @@
+services:
+  approval-api:
+    build:
+      context: ./apps/api
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATA_DIR: /app/data
+    ports:
+      - "7071:7071"
+    volumes:
+      - ./data:/app/data

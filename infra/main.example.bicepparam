@@ -1,0 +1,22 @@
+using './main.bicep'
+
+param projectName = 'reqportal'
+param location = 'australiaeast'
+param containerImage = 'mcr.microsoft.com/azuredocs/containerapps-helloworld:latest'
+param appBaseUrl = 'https://replace-after-first-deploy.example.com'
+param entraTenantId = '<tenant-id>'
+param entraClientId = '<app-registration-client-id>'
+param entraRedirectUri = 'https://replace-after-first-deploy.example.com/auth/callback'
+param financeTeamEmail = 'finance-team@example.com'
+param platformTeamEmail = 'platform-team@example.com'
+param graphMailSenderUserId = 'azure-requests@example.com'
+param graphMailClientSecret = '<graph-mail-client-secret>'
+param sessionSecret = '<generate-a-long-random-session-secret>'
+param formbricksWebhookSecret = '<formbricks-webhook-secret>'
+param requesterGroupId = '<optional-requester-group-object-id>'
+param platformGroupId = '<optional-platform-group-object-id>'
+param financeGroupId = '<optional-finance-group-object-id>'
+param tags = {
+  workload: 'azure-request-portal'
+  environment: 'prod'
+}
