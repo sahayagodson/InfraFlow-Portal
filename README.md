@@ -2,7 +2,11 @@
 
 A self-hosted Azure infrastructure intake, estimation, approval, and delivery portal built with Node.js, TypeScript, and Express — deployed to Azure Container Apps with Bicep.
 
-![InfraFlow Portal — Finance approval queue](docs/infraflow-portal-screenshot.png)
+| Requester — request status tracking | Finance — approval queue and decision history |
+|---|---|
+| ![Requester view — My Request Status table](docs/screenshot-requester.png) | ![Finance view — Approval Queue](docs/screenshot-finance.png) |
+
+![Platform view — Delivery queue with cyber approval stage](docs/screenshot-platform.png)
 
 ---
 
