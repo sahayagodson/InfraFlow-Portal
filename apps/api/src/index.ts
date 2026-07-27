@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import express, { type NextFunction, type Request, type RequestHandler, type Response } from "express";
 import multer from "multer";
-import { createAuthenticatedSession, hasRole, primaryRole, requireAnyRole, requireAuth, requireRole, sessionMiddleware, signOut } from "./auth.js";
+import { createAuthenticatedSession, hasRole, primaryRole, requireAnyRole, requireAuth, requireRole, sessionMiddleware, signOut, type AuthRole } from "./auth.js";
 import { parseAzureCalculatorEstimate } from "./azureCalculatorImport.js";
 import { textAnswer } from "./answers.js";
 import { config } from "./config.js";
@@ -91,7 +91,7 @@ app.get("/", requireAuth, asyncHandler(async (req, res) => {
 }));
 
 app.get("/workspaces", requireAuth, asyncHandler(async (req, res) => {
-  const user = req.session.user ?? { name: "Local user", username: "local", roles: ["requester", "platform", "finance"] as const };
+  const user = req.session.user ?? { name: "Local user", username: "local", roles: ["requester", "platform", "finance"] as AuthRole[], appRoles: [], groups: [] };
   res.type("html").send(renderSsoHome(user, responseCspNonce(res)));
 }));
 
