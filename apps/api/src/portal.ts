@@ -600,7 +600,6 @@ function renderFinanceDecisionPanel(request: AzureInfraRequest, role: PortalRole
         ${renderReturnRoleInput(role)}
         <div class="finance-decision-grid">
           <label class="finance-comment-field"><span>Finance comment</span><textarea name="comment" placeholder="Add approval notes, budget conditions, or rejection reason"></textarea></label>
-          <label><span>Decided by</span><input name="decidedBy" placeholder="name or email" /></label>
         </div>
         <div class="finance-action-row">
           <p>Record the finance outcome for this estimate.</p>
@@ -629,7 +628,6 @@ function renderPlatformStagePanel(request: AzureInfraRequest, role: PortalRole, 
         <input type="hidden" name="stage" value="delivery-estimate" />
         <label>Delivery estimate <textarea name="deliveryEstimate" placeholder="Summarize delivery work, dependencies, and expected effort">${escapeHtml(delivery?.deliveryEstimate ?? "")}</textarea></label>
         <label>Expected delivery date <input type="date" name="expectedDeliveryDate" value="${escapeHtml(delivery?.expectedDeliveryDate ?? "")}" required /></label>
-        <label>Updated by <input name="updatedBy" placeholder="name or email" value="${escapeHtml(delivery?.updatedBy ?? "")}" /></label>
         <button type="submit">Save delivery estimate</button>
       </form>
     </section>`;
@@ -668,7 +666,6 @@ function renderPlatformActionForm(request: AzureInfraRequest, role: PortalRole, 
       ${renderReturnRoleInput(role)}
       <input type="hidden" name="stage" value="${escapeHtml(stage)}" />
       <label>Notes <textarea name="notes" placeholder="Add completion notes or ticket reference">${escapeHtml(request.platformDelivery?.notes ?? "")}</textarea></label>
-      <label>Updated by <input name="updatedBy" placeholder="name or email" value="${escapeHtml(request.platformDelivery?.updatedBy ?? "")}" /></label>
       <button type="submit">${escapeHtml(buttonText)}</button>
     </form>
   </section>`;

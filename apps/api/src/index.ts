@@ -243,6 +243,10 @@ app.post("/requests/:id/estimate", requireAnyRole("requester", "platform"), requ
       denyRequestAccess(res);
       return;
     }
+    if (!estimateEditableStatuses.has(request.status)) {
+      denyStatusChange(res);
+      return;
+    }
 
     const submitAction = req.body.estimateAction === "save" ? "save" : "submit";
     const estimateAnswers = normalizeEstimateAnswers(req.body as Record<string, unknown>);
@@ -276,6 +280,10 @@ app.post("/requests/:id/estimate-import", requireAnyRole("requester", "platform"
     }
     if (!canUpdateEstimate(req, request)) {
       denyRequestAccess(res);
+      return;
+    }
+    if (!estimateEditableStatuses.has(request.status)) {
+      denyStatusChange(res);
       return;
     }
     if (!req.file) {
@@ -313,6 +321,10 @@ app.post("/requests/:id/estimate-submit", requireAnyRole("requester", "platform"
       denyRequestAccess(res);
       return;
     }
+    if (!estimateEditableStatuses.has(request.status)) {
+      denyStatusChange(res);
+      return;
+    }
     if (request.estimate.lines.length === 0) {
       res.status(400).send("Import an Azure Pricing Calculator estimate before submitting to finance.");
       return;
@@ -341,6 +353,10 @@ app.post("/requests/:id/estimate-choice", requireRole("requester"), requireCsrf,
   }
   if (!isRequesterOwner(req, request)) {
     denyRequestAccess(res);
+    return;
+  }
+  if (!estimateEditableStatuses.has(request.status)) {
+    denyStatusChange(res);
     return;
   }
 
@@ -377,13 +393,22 @@ app.post("/requests/:id/finance-decision", requireRole("finance"), requireCsrf, 
     return;
   }
 
+  if (request.status !== "pending_finance") {
+    denyStatusChange(res);
+    return;
+  }
+  if (config.AUTH_ENABLED && isRequesterOwner(req, request)) {
+    res.status(403).type("text/plain").send("Access denied. You cannot record the finance decision on your own request.");
+    return;
+  }
+
   const decision = req.body.decision === "approved" ? "approved" : "rejected";
   request.status = decision === "approved" ? "platform_delivery_estimate" : "finance_rejected";
   request.updatedAt = new Date().toISOString();
   request.financeDecision = {
     decision,
     decidedAt: request.updatedAt,
-    decidedBy: optionalString(req.body.decidedBy),
+    decidedBy: signedInActor(req),
     comment: optionalString(req.body.comment)
   };
   await store.save(request);
@@ -410,10 +435,20 @@ app.post("/requests/:id/platform-update", requireRole("platform"), requireCsrf, 
 
   const now = new Date().toISOString();
   const stage = String(req.body.stage ?? "");
+  const allowedStatuses = platformStageStatuses.get(stage);
+  if (!allowedStatuses) {
+    res.status(400).send("Unknown platform update stage");
+    return;
+  }
+  if (!allowedStatuses.includes(request.status)) {
+    denyStatusChange(res);
+    return;
+  }
+
   request.platformDelivery = {
     ...request.platformDelivery,
     updatedAt: now,
-    updatedBy: optionalString(req.body.updatedBy) || request.platformDelivery?.updatedBy,
+    updatedBy: signedInActor(req),
     notes: optionalString(req.body.notes) || request.platformDelivery?.notes
   };
 
@@ -623,6 +658,30 @@ function canUpdateEstimate(req: Request, request: AzureInfraRequest): boolean {
     return true;
   }
   return hasRole(req, "platform") || isRequesterOwner(req, request);
+}
+
+// The estimate is locked once it goes to finance, so the approved amount is the reviewed amount.
+const estimateEditableStatuses = new Set<AzureInfraRequest["status"]>([
+  "estimate_choice",
+  "estimate_required",
+  "estimate_help_required"
+]);
+
+// Each platform stage can only be completed from the status that precedes it.
+const platformStageStatuses = new Map<string, AzureInfraRequest["status"][]>([
+  ["delivery-estimate", ["platform_delivery_estimate", "finance_approved"]],
+  ["cyber-approval", ["waiting_cyber_approval"]],
+  ["firewall-request", ["firewall_request"]],
+  ["ado-setup", ["ado_setup"]],
+  ["monitoring-setup", ["monitoring_setup"]]
+]);
+
+function signedInActor(req: Request): string {
+  return req.session.user?.username ?? "local";
+}
+
+function denyStatusChange(res: Response): void {
+  res.status(409).type("text/plain").send("This action is not available at the request's current stage.");
 }
 
 const requesterManageableStatuses = new Set<AzureInfraRequest["status"]>([
